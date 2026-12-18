@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101510">
+<meta name="description" content="Playlistfy — your music, your vibe.">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Playlistfy</title>
+<style>
+:root{--bg:#0b0e0b;--panel:#151b15;--panel2:#202820;--green:#1ed760;--muted:#a5afa5;--white:#f5f7f5}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#142017,#080a08 50%);color:var(--white);font:15px system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh;padding-bottom:112px}
+header{padding:22px 18px 12px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:#0b0e0beF;backdrop-filter:blur(14px);z-index:3}
+.brand{font-size:25px;font-weight:900;letter-spacing:-1px}.brand span{color:var(--green)}.tag{font-size:11px;color:var(--muted)}
+main{max-width:760px;margin:auto;padding:10px 16px}.hero{padding:18px 4px 16px}.hero h1{font-size:29px;line-height:1.08;margin:0 0 8px}.hero p{margin:0;color:var(--muted)}
+.search{display:flex;gap:8px;margin:14px 0 20px}.search input{min-width:0;flex:1;background:#202820;border:1px solid #344034;border-radius:13px;padding:14px;color:white;font-size:15px;outline:none}.search button,.pill{border:0;border-radius:13px;background:var(--green);color:#071007;font-weight:800;padding:0 17px}
+.sectionhead{display:flex;align-items:center;justify-content:space-between;margin:22px 2px 12px}.sectionhead h2{font-size:19px;margin:0}.hint{color:var(--muted);font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.track{background:var(--panel);border-radius:15px;padding:10px;min-width:0;cursor:pointer;border:1px solid #273127}.track:active{transform:scale(.98)}.track img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:#263126}.track strong{display:block;margin-top:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}.track small{display:block;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
+.empty{padding:25px 15px;text-align:center;color:var(--muted);background:var(--panel);border-radius:15px;grid-column:1/-1}
+.player{position:fixed;bottom:0;left:0;right:0;background:#182018F2;backdrop-filter:blur(18px);border-top:1px solid #344034;padding:10px 14px calc(10px + env(safe-area-inset-bottom));z-index:5}.now{display:flex;align-items:center;gap:10px;max-width:760px;margin:auto}.now img{width:48px;height:48px;border-radius:8px;object-fit:cover;background:#263126}.meta{min-width:0;flex:1}.meta b,.meta small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.meta small{color:var(--muted);font-size:12px;margin-top:3px}.controls{display:flex;align-items:center;gap:12px}.controls button{background:none;border:0;color:white;font-size:21px;padding:5px}.controls .play{background:var(--green);color:#071007;border-radius:50%;width:42px;height:42px;font-size:19px}
+.progress{height:3px;background:#475247;margin:9px auto 0;max-width:760px;border-radius:5px;overflow:hidden}.bar{height:100%;width:0;background:var(--green)}
+nav{display:flex;justify-content:space-around;max-width:760px;margin:10px auto 0;color:var(--muted);font-size:11px}nav span{cursor:pointer}nav .active{color:var(--green)}
+footer{max-width:760px;margin:22px auto;padding:0 18px;color:#849084;font-size:11px;line-height:1.5}
+@media(min-width:600px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.hero h1{font-size:36px}}
+</style>
+</head>
+<body>
+<header><div><div class="brand">playlist<span>fy</span></div><div class="tag">YOUR MUSIC. YOUR VIBE.</div></div><div style="font-size:22px">♫</div></header>
+<main>
+ <section class="hero"><h1>Good music.<br><span style="color:var(--green)">Good mood.</span></h1><p>Hanap at pakinggan ang paborito mong music previews.</p></section>
+ <form class="search" id="searchForm"><input id="query" placeholder="Search songs or artists..." aria-label="Search songs or artists"><button type="submit">Search</button></form>
+ <div class="sectionhead"><h2 id="heading">Trending previews</h2><span class="hint">30-sec previews</span></div>
+ <section class="grid" id="results"><div class="empty">Loading music…</div></section>
+ <div class="sectionhead"><h2>About Playlistfy</h2></div>
+ <p class="hint">Playlistfy currently plays short previews supplied by the iTunes Search API. Full-length streaming requires a licensed music provider and its developer access.</p>
+</main>
+<div class="player">
+ <div class="now"><img id="cover" alt="" src=""><div class="meta"><b id="song">Choose a song</b><small id="artist">Your player is ready</small></div><div class="controls"><button id="prev" aria-label="Previous">⏮</button><button class="play" id="toggle" aria-label="Play">▶</button><button id="next" aria-label="Next">⏭</button></div></div>
+ <div class="progress"><div class="bar" id="bar"></div></div>
+ <nav><span class="active" id="homeTab">⌂ Home</span><span id="searchTab">⌕ Search</span><span id="libraryTab">♡ Library</span></nav>
+</div>
+<audio id="audio"></audio>
+<script>
+const $=id=>document.getElementById(id);
+const audio=$('audio'); let tracks=[], current=-1, favorites=JSON.parse(localStorage.getItem('playlistfy-favs')||'[]'), mode='home';
+function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function draw(items){const box=$('results');box.innerHTML='';if(!items.length){box.innerHTML='<div class="empty">Walang nahanap. Subukan ang ibang search.</div>';return}
+items.forEach((t,i)=>{const el=document.createElement('article');el.className='track';el.innerHTML=`<img loading="lazy" src="${esc(t.artworkUrl100||'')}" alt=""><strong>${esc(t.trackName||'Unknown')}</strong><small>${esc(t.artistName||'Unknown artist')}</small><small style="color:#1ed760;margin-top:7px">${favorites.includes(t.trackId)?'♥ Saved':'▶ Play preview'}</small>`;el.onclick=()=>play(i);box.appendChild(el)})}
+async function search(term){$('heading').textContent=term?'Search results':'Trending previews';$('results').innerHTML='<div class="empty">Searching…</div>';try{const url='https://itunes.apple.com/search?term='+encodeURIComponent(term||'top hits')+'&entity=song&limit=24';const res=await fetch(url);const data=await res.json();tracks=data.results.filter(x=>x.previewUrl);draw(tracks)}catch(e){$('results').innerHTML='<div class="empty">Hindi makakonekta. Check your internet, then try again.</div>'}}
+function play(i){if(i<0||i>=tracks.length)return;current=i;const t=tracks[i];audio.src=t.previewUrl;$('cover').src=t.artworkUrl100||'';$('song').textContent=t.trackName;$('artist').textContent=t.artistName+' · Preview';audio.play().then(()=>$('toggle').textContent='Ⅱ').catch(()=>$('toggle').textContent='▶')}
+$('searchForm').onsubmit=e=>{e.preventDefault();mode='search';search($('query').value.trim())};
+$('toggle').onclick=()=>{if(!audio.src){if(tracks.length)play(0);return}if(audio.paused){audio.play();$('toggle').textContent='Ⅱ'}else{audio.pause();$('toggle').textContent='▶'}};
+$('next').onclick=()=>play((current+1)%tracks.length);$('prev').onclick=()=>play((current-1+tracks.length)%tracks.length);
+audio.ontimeupdate=()=>{$('bar').style.width=(audio.duration?audio.currentTime/audio.duration*100:0)+'%'};audio.onended=()=>play((current+1)%tracks.length);
+$('results').addEventListener('contextmenu',e=>e.preventDefault());
+$('homeTab').onclick=()=>{mode='home';$('query').value='';search('')};
+$('searchTab').onclick=()=>$('query').focus();
+$('libraryTab').onclick=()=>{mode='library';$('heading').textContent='Your favorites';draw(tracks.filter(t=>favorites.includes(t.trackId)))};
+// Long-press not required: tap a card's small label to toggle favorite.
+$('results').addEventListener('click',e=>{const card=e.target.closest('.track');if(!card)return;const i=[...$('results').children].indexOf(card);if(e.target.tagName==='SMALL'&&i>=0){const t=(mode==='library'?tracks.filter(x=>favorites.includes(x.trackId)):tracks)[i];if(!t)return;favorites=favorites.includes(t.trackId)?favorites.filter(x=>x!==t.trackId):[...favorites,t.trackId];localStorage.setItem('playlistfy-favs',JSON.stringify(favorites));draw(mode==='library'?tracks.filter(x=>favorites.includes(x.trackId)):tracks)}});
+search('');
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script>
+</body></html>
