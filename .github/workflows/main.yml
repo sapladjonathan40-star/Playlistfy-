@@ -12,12 +12,22 @@ jobs:
       - name: Checkout project
         uses: actions/checkout@v4
 
-      - name: Find project folder
-        id: find
+      - name: Arrange project structure
         run: |
-          DIR=$(dirname "$(find . -name settings.gradle -not -path './node_modules/*' | head -n 1)")
-          echo "Project folder: $DIR"
-          echo "dir=$DIR" >> "$GITHUB_OUTPUT"
+          mkdir -p app/src/main/java/com/playlistfy/app
+          mkdir -p app/src/main/assets
+          mkdir -p app/src/main/res/values
+          mkdir -p app/src/main/res/drawable
+          mkdir -p app/src/main/res/mipmap-anydpi
+          cp app_build.gradle app/build.gradle
+          cp MainActivity.java app/src/main/java/com/playlistfy/app/
+          cp index.html app/src/main/assets/
+          cp AndroidManifest.xml app/src/main/
+          cp ic_launcher_foreground.xml app/src/main/res/drawable/
+          cp ic_launcher.xml app/src/main/res/mipmap-anydpi/
+          cp colors.xml app/src/main/res/values/
+          cp styles.xml app/src/main/res/values/
+          find app -type f
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -34,12 +44,7 @@ jobs:
           gradle-version: '8.9'
 
       - name: Build debug APK
-        working-directory: ${{ steps.find.outputs.dir }}
         run: gradle --no-daemon assembleDebug
 
       - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: Playlistfy-debug-APK
-          path: ${{ steps.find.outputs.dir }}/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
+        uses: actions/upload-artifac
